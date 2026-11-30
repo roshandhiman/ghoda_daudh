@@ -3,13 +3,13 @@ Ghoda Daudh — asset credits
 Race Horse by vinish.dev
 https://vinish.dev/free-3d-models/horses#race-horse
 CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
-Changes: simplified mesh and recolored silks and coat materials in the game.
+Changes: recolored silks and coat materials in the game and added animated reins.
 
 Road Cyclist by vinish.dev
 https://vinish.dev/free-3d-models/athletes#cyclist
 CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 Changes: adapted the rigged character into a jockey with a mounted pose,
-a stride-synced riding animation, and recolored silks.
+a stride-synced riding animation, tall riding boots, and recolored silks.
 
 Oak Tree and Pine Tree by vinish.dev
 https://vinish.dev/free-3d-models/trees#oak-tree

@@ -1,6 +1,6 @@
 # ghoda_daudh
 
-Ghoda Daudh is a 3D horse derby for 2–8 riders. Set the entry fee, assign names, and watch a 1,000 m dirt race from the trackside or overhead camera. The game includes animated thoroughbreds and mounted jockeys, a tree-lined course, live standings, background music, recorded hoofbeats, and finish times.
+Ghoda Daudh is a 3D horse derby for 2–8 riders. Set the entry fee, assign names, and watch a 1,000 m dirt race from the trackside, rear, front, top, left, or right. Drag the 3D view to orbit. Click the view first to zoom with the scroll wheel, or use the arrow and plus/minus keys while it has focus. The game includes animated thoroughbreds and mounted jockeys, a tree-lined course, live standings, background music, recorded hoofbeats, and finish times.
 
 ## Local development
 

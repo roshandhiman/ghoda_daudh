@@ -7,16 +7,17 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { COURSE_LENGTH, LANE_GAP, makeCourse } from './course'
 import { createRunner } from './rider'
+import { createRaceCamera } from './camera'
 
 export const SILKS = [
-  { silk: '#ef5e48', coat: '#fff0e8', mane: '#eee4dc' },
-  { silk: '#62c3cc', coat: '#b6abb0', mane: '#abaeb5' },
-  { silk: '#ebbd55', coat: '#ffd6ac', mane: '#efc498' },
-  { silk: '#bd9bec', coat: '#dbc2b8', mane: '#e6e1da' },
-  { silk: '#86c480', coat: '#d1bc9c', mane: '#ddc4a5' },
-  { silk: '#e68aa5', coat: '#eab099', mane: '#d3c0c4' },
-  { silk: '#fa9248', coat: '#ffe3b8', mane: '#f6dcc8' },
-  { silk: '#98aefe', coat: '#bdc0c8', mane: '#cad0d8' },
+  { silk: '#ef5e48', coat: '#8f5032', mane: '#705647' },
+  { silk: '#62c3cc', coat: '#3e4145', mane: '#413d3c' },
+  { silk: '#ebbd55', coat: '#be9b61', mane: '#c9ab79' },
+  { silk: '#bd9bec', coat: '#a99e94', mane: '#b2a79b' },
+  { silk: '#86c480', coat: '#a96847', mane: '#7c5845' },
+  { silk: '#e68aa5', coat: '#6d7f8b', mane: '#797e84' },
+  { silk: '#fa9248', coat: '#a87850', mane: '#6a4935' },
+  { silk: '#98aefe', coat: '#634234', mane: '#584640' },
 ]
 
 const parade = [
@@ -105,7 +106,12 @@ function runScene(host, current, assets, onFirstFrame) {
   renderer.domElement.setAttribute('aria-hidden', 'true')
   host.appendChild(renderer.domElement)
 
-  const camera = new PerspectiveCamera(43, 1, .095, 530)
+  const camera = new PerspectiveCamera(42, 1, .08, 600)
+  const raceCamera = createRaceCamera(camera, host, () => {
+    if (current.current.view === 'orbit') return
+    current.current.view = 'orbit'
+    current.current.onViewChange('orbit')
+  })
   const sun = new DirectionalLight('#ffe8b9', 2.35)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
@@ -129,10 +135,6 @@ function runScene(host, current, assets, onFirstFrame) {
   observer.observe(host)
 
   const runners = new Map()
-  const cameraGoal = new Vector3()
-  const cameraOffset = new Vector3()
-  const cameraLook = new Vector3()
-  const lookGoal = new Vector3()
   let last = performance.now()
   let firstFrame = true
   let previousPreview = null
@@ -142,7 +144,7 @@ function runScene(host, current, assets, onFirstFrame) {
     const elapsed = Math.max(0, (now - last) / 1000)
     const dt = Math.min(.15, elapsed)
     last = now
-    const { horses, racing, aerial } = current.current
+    const { horses, racing, view } = current.current
     const preview = horses.length === 0
     const entries = preview ? parade : horses
     if (preview !== previousPreview) {
@@ -152,7 +154,8 @@ function runScene(host, current, assets, onFirstFrame) {
       }
       runners.clear()
     }
-    let packFront = -12
+    let packFront = -Infinity
+    let packBack = Infinity
     const moving = []
     for (const [idx, horse] of entries.entries()) {
       let runner = runners.get(horse.id)
@@ -169,26 +172,12 @@ function runScene(host, current, assets, onFirstFrame) {
       runner.update(dt, running)
       if (running) moving.push(runner)
       packFront = Math.max(packFront, runner.group.position.x)
+      packBack = Math.min(packBack, runner.group.position.x)
     }
     updateDust(dt, moving)
-    const mobile = camera.aspect < 1.05
-    const wideField = entries.length > 5
-    if (preview) {
-      const drift = Math.sin(now * .00023) * 1.4
-      cameraGoal.set(4.7 + drift, 3.15, mobile ? 9.1 : 7.9)
-      lookGoal.set(-.8, 1.3, .04)
-    } else if (aerial) {
-      cameraGoal.set(10, 16, mobile ? 21 : 16)
-      lookGoal.set(-2, 0, -1)
-    } else {
-      cameraGoal.set(5, wideField ? 5.2 : 3.85, mobile ? 14 : wideField ? 13.4 : 10.4)
-      lookGoal.set(-1.8, 1, -.2)
-    }
-    const blend = preview !== previousPreview ? 1 : 1 - Math.exp(-dt * 4.5)
-    cameraOffset.lerp(cameraGoal, blend)
-    cameraLook.lerp(lookGoal, blend)
-    camera.position.set(packFront + cameraOffset.x, cameraOffset.y, cameraOffset.z)
-    camera.lookAt(packFront + cameraLook.x, cameraLook.y, cameraLook.z)
+    const spread = packFront - packBack
+    const center = packFront - Math.min(spread * .47, 9)
+    raceCamera.update(view, dt, center, entries.length, spread, preview)
     previousPreview = preview
 
     sun.position.set(packFront - 7, 14, 5.7)
@@ -205,6 +194,7 @@ function runScene(host, current, assets, onFirstFrame) {
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
+    raceCamera.dispose()
     for (const runner of runners.values()) {
       runner.group.removeFromParent()
       runner.dispose()
@@ -216,11 +206,11 @@ function runScene(host, current, assets, onFirstFrame) {
   }
 }
 
-export default function RaceScene({ horses, racing, aerial }) {
+export default function RaceScene({ horses, racing, view, onViewChange }) {
   const host = useRef(null)
-  const current = useRef({ horses, racing, aerial })
+  const current = useRef({ horses, racing, view, onViewChange })
   const [status, setStatus] = useState('loading')
-  current.current = { horses, racing, aerial }
+  current.current = { horses, racing, view, onViewChange }
 
   useEffect(() => {
     let cancelled = false
@@ -241,8 +231,9 @@ export default function RaceScene({ horses, racing, aerial }) {
   }, [])
 
   return (
-    <div className="scene-root" data-scene={status}>
-      <div className="scene-canvas" ref={host} />
+    <div className="scene-root" data-scene={status} data-camera={view}>
+      <div className="scene-canvas" ref={host} tabIndex={status === 'ready' ? 0 : undefined}
+        role="group" aria-label="3D race camera. Drag or use arrow keys to orbit. Plus and minus zoom." />
       {status !== 'ready' && (
         <div className="scene-placeholder" role="status">
           {status === 'loading' ? 'Preparing the 3D course…' : '3D view unavailable. Race standings are still live.'}
