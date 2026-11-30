@@ -63,6 +63,7 @@ class RaceAudio {
     const gain = this.context.createGain()
     source.buffer = buffer
     source.loop = true
+    if (name === 'hoofbeats') source.playbackRate.value = .88
     gain.gain.value = 0
     source.connect(gain).connect(this.context.destination)
     gain.gain.setTargetAtTime(volume, this.context.currentTime, .16)

@@ -191,7 +191,7 @@ export function createRunner(assets, colors, index) {
   idle.time = index * .21 % idle.getClip().duration
   gallop.play().setEffectiveWeight(0)
   gallop.time = index * .137 % gallop.getClip().duration
-  gallop.setEffectiveTimeScale(.95 + index * .017)
+  gallop.setEffectiveTimeScale(.84 + index * .015)
   let gait = 0
 
   return {

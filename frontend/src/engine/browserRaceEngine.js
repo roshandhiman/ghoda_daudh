@@ -4,6 +4,7 @@
  */
 
 const WORKER_SCRIPT = `
+  const PACE_MULTIPLIER = 0.60;
   let horseId = '';
   let playerName = '';
   let threadName = '';
@@ -39,7 +40,7 @@ const WORKER_SCRIPT = `
         step *= 0.55;
       }
 
-      position = Math.min(100, position + step);
+      position = Math.min(100, position + step * PACE_MULTIPLIER);
       self.postMessage({ type: 'TICK', horseId, playerName, threadName, position });
 
       if (position >= 100) {

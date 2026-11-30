@@ -9,6 +9,8 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public class Horse implements Runnable {
 
+    private static final double PACE_MULTIPLIER = 0.60;
+
     private final String id;
     private final int lane;
     private final String playerName;
@@ -52,7 +54,6 @@ public class Horse implements Runnable {
 
         while (!finished && !Thread.currentThread().isInterrupted()) {
             try {
-                // Target ~7-8s competitive race (~75ms - 115ms per tick)
                 Thread.sleep(rng.nextLong(75, 116));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -85,7 +86,7 @@ public class Horse implements Runnable {
                 step *= 0.55; // Brief stumble
             }
 
-            position = Math.min(100.0, position + step);
+            position = Math.min(100.0, position + step * PACE_MULTIPLIER);
 
             engine.broadcastPosition(this);
 
