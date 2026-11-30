@@ -13,7 +13,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/three/')) {
-            return id.includes('/three/src/renderers/') || id.endsWith('/three/build/three.module.js') ? 'three-renderer' : 'three-core'
+            return id.endsWith('/three/build/three.core.js') ? 'three-core' : 'three-renderer'
           }
         },
       },

@@ -1,18 +1,33 @@
-# BLA BLA Pixel Derby
+# ghoda_daudh
 
-A cartoonish pixel-arcade horse racing game built with a **multithreaded Java 17 backend** and a **React pixel-art frontend**.
+Ghoda Daudh is a 3D horse derby for 2–8 riders. Set the entry fee, assign names, and watch a 1,000 m dirt race from the trackside or overhead camera. The game includes animated thoroughbreds and mounted jockeys, a tree-lined course, live standings, background music, recorded hoofbeats, and finish times.
 
-## Features
-- **Multithreaded Java Race Engine**: Each participant runs on its own `Thread` (`Horse implements Runnable`). Whichever thread crosses the finish line (`100%`) first wins the prize pool (thread-safe `synchronized` + `AtomicBoolean` winner detection).
-- **Game Setup**: Choose number of participants (`2–8`), entrance fee (default `₹300`), and player names (`AUTO-FILL` supported).
-- **Cartoonish Pixel Arcade Track**:
-  - Lush pixel grass meadow background, drifting pixel clouds, wooden fences, and pixel bushes.
-  - Center dirt track with lane numbers, start/finish checkered lines, and animated 2-frame pixel horse sprites with distinct jockey colors and dust puffs.
-  - `3 - 2 - 1 - GO!` arcade countdown, live standings, and winner trophy popup with falling confetti/coins.
-- **Retro Chiptune BGM & SFX**: Synthesized 8-bit arcade music + countdown & victory fanfare via Web Audio API.
+## Local development
 
-## Run
-```bash
+Use JDK 17 or newer and Node.js 20.19+ or 22.12+.
+
+```sh
 ./start.sh
 ```
-Then open `http://localhost:5173`.
+
+Open [http://localhost:5173](http://localhost:5173). Vite proxies the race API to Java on port 8080. The Java server runs each horse on its own thread and streams positions and results to React. The lobby labels which engine is active.
+
+For a browser-only development session, run `npm --prefix frontend ci` and `npm --prefix frontend run dev`. When the local Java server is unavailable, the game uses one Web Worker per horse.
+
+## Vercel
+
+Import this GitHub repository into Vercel and keep the **Root Directory** at the repository root. The checked-in `vercel.json` installs the frontend with `npm ci`, runs its Vite build, and publishes `frontend/dist`.
+
+A standard Vercel deployment runs the full race in the browser and requires no environment variables. Set `VITE_API_BASE` to the HTTPS origin of a separately hosted Java race server if you want the deployed frontend to use Java. The Java server has one shared active race.
+
+To check the same static build locally, run:
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+npm --prefix frontend run preview
+```
+
+## Asset credits
+
+See [the full asset credits](frontend/public/credits.txt) for source links, licenses, and changes.

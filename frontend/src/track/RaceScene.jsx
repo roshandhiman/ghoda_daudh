@@ -64,7 +64,7 @@ function makeDust(scene) {
   let spawnIn = 0
   return (dt, active) => {
     spawnIn -= dt
-    if (spawnIn <= 0 && active.length) {
+    if (spawnIn <= 0 && active.length && grains.length + active.length <= coordinates.count) {
       for (const { group } of active) {
         grains.push({ x: group.position.x - .9, z: group.position.z + (Math.random() - .5) * .5, age: 0 })
       }
@@ -130,6 +130,7 @@ function runScene(host, current, assets, onFirstFrame) {
 
   const runners = new Map()
   const cameraGoal = new Vector3()
+  const cameraOffset = new Vector3()
   const cameraLook = new Vector3()
   const lookGoal = new Vector3()
   let last = performance.now()
@@ -138,7 +139,8 @@ function runScene(host, current, assets, onFirstFrame) {
   let frame
 
   const render = now => {
-    const dt = Math.min(.055, Math.max(0, (now - last) / 1000))
+    const elapsed = Math.max(0, (now - last) / 1000)
+    const dt = Math.min(.15, elapsed)
     last = now
     const { horses, racing, aerial } = current.current
     const preview = horses.length === 0
@@ -161,8 +163,8 @@ function runScene(host, current, assets, onFirstFrame) {
         runners.set(horse.id, runner)
         scene.add(runner.group)
       }
-      const target = Math.max(runner.group.position.x, x)
-      runner.group.position.x += (target - runner.group.position.x) * (1 - Math.exp(-dt * 11))
+      const target = !preview && !racing && x === 0 ? 0 : Math.max(runner.group.position.x, x)
+      runner.group.position.x += (target - runner.group.position.x) * (1 - Math.exp(-elapsed * 13))
       const running = racing && (!horse.finished || target - runner.group.position.x > .45)
       runner.update(dt, running)
       if (running) moving.push(runner)
@@ -173,19 +175,20 @@ function runScene(host, current, assets, onFirstFrame) {
     const wideField = entries.length > 5
     if (preview) {
       const drift = Math.sin(now * .00023) * 1.4
-      cameraGoal.set(packFront + 4.7 + drift, 3.15, mobile ? 9.1 : 7.9)
-      lookGoal.set(packFront - .8, 1.3, .04)
+      cameraGoal.set(4.7 + drift, 3.15, mobile ? 9.1 : 7.9)
+      lookGoal.set(-.8, 1.3, .04)
     } else if (aerial) {
-      cameraGoal.set(packFront + 10, 16, mobile ? 21 : 16)
-      lookGoal.set(packFront - 2, 0, -1)
+      cameraGoal.set(10, 16, mobile ? 21 : 16)
+      lookGoal.set(-2, 0, -1)
     } else {
-      cameraGoal.set(packFront + 5, wideField ? 5.2 : 3.85, mobile ? 14 : wideField ? 13.4 : 10.4)
-      lookGoal.set(packFront - 1.8, 1, -.2)
+      cameraGoal.set(5, wideField ? 5.2 : 3.85, mobile ? 14 : wideField ? 13.4 : 10.4)
+      lookGoal.set(-1.8, 1, -.2)
     }
     const blend = preview !== previousPreview ? 1 : 1 - Math.exp(-dt * 4.5)
-    camera.position.lerp(cameraGoal, blend)
+    cameraOffset.lerp(cameraGoal, blend)
     cameraLook.lerp(lookGoal, blend)
-    camera.lookAt(cameraLook)
+    camera.position.set(packFront + cameraOffset.x, cameraOffset.y, cameraOffset.z)
+    camera.lookAt(packFront + cameraLook.x, cameraLook.y, cameraLook.z)
     previousPreview = preview
 
     sun.position.set(packFront - 7, 14, 5.7)

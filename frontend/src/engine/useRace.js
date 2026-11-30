@@ -146,6 +146,7 @@ export function useRace() {
         if (session.current !== race || race.done || !race.starting) return
         if (snapshot.raceId === race.id) {
           if (snapshot.status === 'FINISHED') return markFinished(race, snapshot)
+          if (snapshot.status === 'RACING') markStarted(race)
           if (snapshot.horses) mergeHorses(snapshot.horses)
         } else {
           closeSync(race)
@@ -185,7 +186,7 @@ export function useRace() {
         if (session.current === race) markStarted(race)
       }
     } catch (error) {
-      failStart(race, error)
+      if (!race.startTime) failStart(race, error)
     }
   }
 
@@ -195,7 +196,10 @@ export function useRace() {
     race.starting = false
     race.startTime = undefined
     raceAudio.setRacing(false)
-    patch({ phase: 'ready', countdown: '', busy: false, error: error.message })
+    patch(prev => ({
+      phase: 'ready', countdown: '', busy: false, error: error.message, elapsed: 0,
+      horses: prev.horses.map(horse => ({ ...horse, position: 0, finished: false, place: 0 })),
+    }))
   }
 
   async function reset() {

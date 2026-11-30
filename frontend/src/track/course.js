@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Fog, Group, InstancedMesh,
+  BoxGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Fog, FrontSide, Group, InstancedMesh,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RepeatWrapping,
   ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3,
 } from 'three'
@@ -28,8 +28,7 @@ function surfaceTexture(grass) {
     for (let x = 0; x < 256; x++) {
       const offset = (y * 256 + x) * 4
       const variation = (rng() - .5) * 39 +
-        Math.sin(x / 256 * Math.PI * 8 + Math.sin(y / 256 * Math.PI * 6)) * 5 +
-        Math.sin(y / 256 * Math.PI * 16) * 3
+        Math.sin(x / 256 * Math.PI * 4 + Math.sin(y / 256 * Math.PI * 6)) * 2
       paint.data[offset] = base[0] + variation
       paint.data[offset + 1] = base[1] + variation
       paint.data[offset + 2] = base[2] + variation
@@ -113,6 +112,7 @@ function makeFinish(world) {
     box(world, .34, .34, TRACK_EDGE * 2, green, x, 3.78, 0)
     for (const direction of [-1, 1]) {
       const board = sign(name, { width: 3.45, height: .82 })
+      board.material.side = FrontSide
       board.position.set(x + direction * .19, 3.73, 0)
       board.rotation.y = direction * Math.PI / 2
       world.add(board)
@@ -197,21 +197,30 @@ function makeForest(world, assets) {
     const parts = []
     model.scene.traverse(node => { if (node.isMesh) parts.push(node) })
     const height = assets.treeHeights[index]
+    const zones = new Map()
+    for (const position of positions[index]) {
+      const zone = Math.floor(position[0] / 24)
+      if (!zones.has(zone)) zones.set(zone, [])
+      zones.get(zone).push(position)
+    }
     for (const node of parts) {
       // Bake the model frame once. Instance transforms then use course coordinates.
       const geometry = node.geometry.clone().applyMatrix4(node.matrixWorld)
       const material = node.material.clone()
       material.userData.ownsMap = false
-      const trees = new InstancedMesh(geometry, material, positions[index].length)
-      positions[index].forEach(([x, z, size, turn], i) => {
-        dummy.position.set(x, 0, z)
-        dummy.rotation.y = turn
-        dummy.scale.setScalar(size / height)
-        dummy.updateMatrix()
-        trees.setMatrixAt(i, dummy.matrix)
-        trees.setColorAt(i, new Color().setScalar(.63 + rng() * .17))
-      })
-      treeGroup.add(trees)
+      for (const zone of zones.values()) {
+        const trees = new InstancedMesh(geometry, material, zone.length)
+        zone.forEach(([x, z, size, turn], i) => {
+          dummy.position.set(x, 0, z)
+          dummy.rotation.y = turn
+          dummy.scale.setScalar(size / height)
+          dummy.updateMatrix()
+          trees.setMatrixAt(i, dummy.matrix)
+          trees.setColorAt(i, new Color().setScalar(.63 + rng() * .17))
+        })
+        trees.computeBoundingSphere()
+        treeGroup.add(trees)
+      }
     }
   }
   dummy.rotation.y = 0

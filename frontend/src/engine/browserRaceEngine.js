@@ -113,6 +113,9 @@ class BrowserRaceEngine {
   start(onEvent, onError) {
     this.listener = onEvent
     this.stopWorkers()
+    this.finishOrder = []
+    this.winnerDeclared = false
+    for (const horse of this.horses) Object.assign(horse, { position: 0, finished: false, place: 0 })
 
     const blob = new Blob([WORKER_SCRIPT], { type: 'application/javascript' })
     this.blobUrl = URL.createObjectURL(blob)

@@ -1,0 +1,28 @@
+Ghoda Daudh — asset credits
+
+Race Horse by vinish.dev
+https://vinish.dev/free-3d-models/horses#race-horse
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: simplified mesh and recolored silks and coat materials in the game.
+
+Road Cyclist by vinish.dev
+https://vinish.dev/free-3d-models/athletes#cyclist
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: adapted the rigged character into a jockey with a mounted pose,
+a stride-synced riding animation, and recolored silks.
+
+Oak Tree and Pine Tree by vinish.dev
+https://vinish.dev/free-3d-models/trees#oak-tree
+https://vinish.dev/free-3d-models/trees#pine-tree
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: simplified meshes and varied scale and color across the course.
+
+The Cowboy's Theme by Umplix
+https://opengameart.org/content/wild-west-music
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Changes: re-encoded with a short fade-in.
+
+Horse Galloping.wav by Max_Headroom
+https://freesound.org/people/Max_Headroom/sounds/175356/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Changes: trimmed, filtered and faded for looping.
