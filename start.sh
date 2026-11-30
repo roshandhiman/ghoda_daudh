@@ -1,49 +1,47 @@
-#!/bin/bash
-# ── BLA BLA PIXEL DERBY – Start Java Backend + React Frontend ──
-set -e
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+#!/usr/bin/env bash
+set -euo pipefail
 
-echo ""
-echo "  BLA BLA PIXEL DERBY (Java Multithreading + React Pixel UI)"
-echo "  ============================================================"
-echo ""
+root="$(cd "$(dirname "$0")" && pwd)"
+backend_pid=
+frontend_pid=
+cleanup() {
+  if [[ -n "$frontend_pid" ]]; then kill "$frontend_pid" 2>/dev/null || true; fi
+  if [[ -n "$backend_pid" ]]; then kill "$backend_pid" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-# 1. Stop any stale server on :8080, compile & run pure JDK 17 backend
-lsof -ti :8080 | xargs kill 2>/dev/null || true
-for i in {1..10}; do
-  lsof -ti :8080 >/dev/null 2>&1 || break
-  sleep 0.2
+for port in 8080 5173; do
+  if command -v lsof >/dev/null && lsof -tiTCP:"$port" -sTCP:LISTEN >/dev/null; then
+    echo "Port $port is already in use. Stop its server before starting another with ./start.sh." >&2
+    exit 1
+  fi
 done
 
-echo "▶ Compiling Java backend..."
-cd "$ROOT/backend"
+cd "$root/frontend"
+if [[ ! -d node_modules || package-lock.json -nt node_modules/.package-lock.json ]]; then
+  npm ci
+fi
+
+cd "$root/backend"
 mkdir -p out
 javac -d out src/main/java/com/blabla/horserace/*.java
-
-echo "▶ Starting Java backend on http://localhost:8080..."
 java -cp out com.blabla.horserace.HorseRaceServer &
-BACKEND_PID=$!
+backend_pid=$!
 
-for i in {1..20}; do
-  curl -sf http://localhost:8080/api/race/status > /dev/null 2>&1 && break
-  sleep 0.5
+for attempt in {1..30}; do
+  if curl -fsS http://localhost:8080/api/race/status >/dev/null 2>&1; then break; fi
+  if ! kill -0 "$backend_pid" 2>/dev/null; then exit 1; fi
+  if [[ "$attempt" -eq 30 ]]; then
+    echo "The Java race server did not become ready." >&2
+    exit 1
+  fi
+  sleep .25
 done
-echo "  Backend ready (PID: $BACKEND_PID)"
 
-# 2. Install (if needed) & run React frontend
-echo "▶ Starting React frontend on http://localhost:5173..."
-cd "$ROOT/frontend"
-if [ ! -d "node_modules" ]; then
-  npm install --silent
-fi
-npm run dev &
-FRONT_PID=$!
-
-echo ""
-echo "  Open in browser: http://localhost:5173"
-echo "  Java API:        http://localhost:8080"
-echo "  Press Ctrl+C to stop both servers."
-echo ""
-
-trap "kill $BACKEND_PID $FRONT_PID 2>/dev/null; echo 'Stopped.'" EXIT
-wait
+cd "$root/frontend"
+echo "Ghoda Daudh: http://localhost:5173/"
+node ./node_modules/vite/bin/vite.js &
+frontend_pid=$!
+wait "$frontend_pid"
