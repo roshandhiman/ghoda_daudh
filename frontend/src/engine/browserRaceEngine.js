@@ -110,7 +110,7 @@ class BrowserRaceEngine {
     }
   }
 
-  start(onEvent) {
+  start(onEvent, onError) {
     this.listener = onEvent
     this.stopWorkers()
 
@@ -137,9 +137,19 @@ class BrowserRaceEngine {
     }
 
     for (const h of shuffled) {
-      const worker = new Worker(this.blobUrl)
+      let worker
+      try {
+        worker = new Worker(this.blobUrl)
+      } catch (error) {
+        this.stopWorkers()
+        throw error
+      }
       this.workers.set(h.id, worker)
 
+      worker.onerror = () => {
+        this.stopWorkers()
+        onError?.(new Error('A browser race worker could not start. Try starting again.'))
+      }
       worker.onmessage = (e) => {
         const msg = e.data
         if (msg.type === 'READY') {
@@ -249,6 +259,7 @@ class BrowserRaceEngine {
     this.finishOrder = []
     this.winnerDeclared = false
     this.raceId = null
+    this.listener = null
   }
 }
 
